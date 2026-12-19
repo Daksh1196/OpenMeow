@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenMeow // Sunlit Forest, Graveyard &amp; Boss Arena</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b3629'/%3E%3Cpath d='M18 48 L46 14 L50 18 L22 52 Z' fill='%2338d9ff'/%3E%3Crect x='14' y='38' width='16' height='5' transform='rotate(-45 22 40)' fill='%23ffb703'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Screen Feedback Vignettes -->
+  <div id="damage-vignette" class="fx-layer"></div>
+  <div id="timeslow-vignette" class="fx-layer"></div>
+  <div id="dash-lines" class="fx-layer"></div>
+
+  <!-- Start / Title Screen -->
+  <div id="start-overlay" class="overlay">
+    <div class="hero-card">
+      <div class="hero-badge">OPENMEOW • DAYLIGHT OPEN WORLD • FOREST, GRAVEYARD &amp; BOSSES</div>
+      <h1>OPEN<span>MEOW</span></h1>
+      <p class="subtitle">
+        Battle across the sunlit <strong>Whispering Forest</strong>, <strong>Cursed Graveyard</strong>, and <strong>Ruin Arena</strong> in crisp <strong>First-Person View (FPV)</strong>. Master the <strong>Titan Edge Sword</strong> (Edge Slash, Rage Edge, Piercing Stab &amp; Sword Dash), wield 4 heavy guns, and conquer 4 world bosses.
+      </p>
+
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd> Move / Strafe</div>
+        <div><kbd>MOUSE</kbd> Aim &amp; Look (FPV)</div>
+        <div><kbd>LMB</kbd> Edge Slash / Fire Gun</div>
+        <div><kbd>RMB / T</kbd> Sword Stab / Gun Zoom</div>
+        <div><kbd>R</kbd> Rage Edge (Sword) / Reload</div>
+        <div><kbd>E</kbd> Sword Dash Strike</div>
+        <div><kbd>1 / C</kbd> Equip Edge Sword</div>
+        <div><kbd>2 - 5</kbd> Switch 4 Guns</div>
+        <div><kbd>Q</kbd> Shockwave Slam</div>
+        <div><kbd>F</kbd> Sky Lightning Barrage</div>
+        <div><kbd>G</kbd> Battle Reflex &amp; Shield</div>
+        <div><kbd>SPACE</kbd> Jump / Double-Jump</div>
+        <div><kbd>V</kbd> Toggle FPV / Third-Person</div>
+        <div><kbd>M / TAB</kbd> Bosses, Missions &amp; World</div>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-play" class="btn-meow">PLAY IN FIRST-PERSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause / Missions / Bosses / Graphics Menu -->
+  <div id="menu-overlay" class="overlay hidden">
+    <div class="menu-panel">
+      <div class="menu-header">
+        <div>
+          <div class="menu-kicker">TACTICAL COMMAND INTERFACE</div>
+          <h2>BOSSES, MISSIONS &amp; WORLD CONTROL</h2>
+        </div>
+        <button id="btn-resume" class="btn-meow small">RESUME [TAB]</button>
+      </div>
+
+      <div class="menu-grid">
+        <div class="menu-section">
+          <h3>GRAPHICS &amp; WORLD</h3>
+          <label class="field-label" for="opt-atmosphere">World Lighting &amp; Atmosphere</label>
+          <select id="opt-atmosphere" class="tech-select">
+            <option value="daylight" selected>Sunlit Daylight (Forest &amp; Graveyard)</option>
+            <option value="misty">Misty Graveyard Fog</option>
+            <option value="sunset">Golden Sunset</option>
+          </select>
+
+          <label class="field-label" for="opt-camera">Camera Perspective [V]</label>
+          <select id="opt-camera" class="tech-select">
+            <option value="fps" selected>First-Person View (FPV)</option>
+            <option value="tps">Third-Person Warrior (TPS)</option>
+          </select>
+
+          <label class="field-label" for="opt-quality">Render Quality</label>
+          <select id="opt-quality" class="tech-select">
+            <option value="ultra" selected>ULTRA (Soft Shadows + Bloom)</option>
+            <option value="high">HIGH (Shadows, No Post-Bloom)</option>
+            <option value="fast">PERFORMANCE (Fast 60 FPS)</option>
+          </select>
+
+          <label class="field-label" for="opt-sens">Mouse Sensitivity</label>
+          <input id="opt-sens" type="range" min="0.4" max="2.4" step="0.1" value="1.0" class="tech-range" />
+
+          <div class="toggle-row">
+            <label><input id="opt-audio" type="checkbox" checked /> Combat Audio &amp; SFX</label>
+          </div>
+
+          <h3 style="margin-top:14px;">SUMMON WORLD BOSSES</h3>
+          <div class="boss-summon-grid">
+            <button class="btn-boss" data-summon-boss="forestBoss">Grove Warden</button>
+            <button class="btn-boss" data-summon-boss="graveBoss">Lich King</button>
+            <button class="btn-boss" data-summon-boss="citadelBoss">Siege Behemoth</button>
+            <button class="btn-boss" data-summon-boss="reaperBoss">Shadow Reaper</button>
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <h3>OPEN-WORLD MISSIONS</h3>
+          <div id="mission-select-list" class="mission-list"></div>
+        </div>
+      </div>
+
+      <div class="menu-footer">
+        <button id="btn-respawn" class="btn-secondary">Teleport to Plaza &amp; Refill</button>
+        <span class="hint-text">Sword Controls: [1] Sword | LMB Edge Slash | RMB Stab | E Sword Dash | R Rage Edge</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left">
+      <div class="minimap-frame">
+        <canvas id="minimap" width="164" height="164"></canvas>
+        <div class="minimap-label" id="hud-district">SUNLIT CITADEL PLAZA</div>
+      </div>
+      <div class="stats-pill">
+        <span>GOLD: <strong id="hud-coins">0</strong></span>
+        <span>KILLS: <strong id="hud-kills">0</strong></span>
+        <span id="hud-cam-badge" class="cam-badge">FPS</span>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="mission-box" class="mission-box">
+        <div class="mission-tag">ACTIVE MISSION</div>
+        <div class="mission-title" id="hud-mission-title">Whispering Forest Hunt</div>
+        <div class="mission-obj" id="hud-mission-obj">Eliminate Hostiles (0/6)</div>
+        <div class="mission-dist" id="hud-mission-dist">Waypoint: 65m</div>
+      </div>
+
+      <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+        <div class="boss-name" id="boss-name">BOSS</div>
+        <div class="boss-track">
+          <div id="boss-fill" class="boss-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-open-menu" class="hud-btn">[TAB / M] BOSSES &amp; MENU</button>
+      <div id="toast-feed" class="toast-feed"></div>
+    </div>
+
+    <div id="crosshair" class="crosshair">
+      <div class="ch-dot"></div>
+      <div class="ch-line top"></div>
+      <div class="ch-line bottom"></div>
+      <div class="ch-line left"></div>
+      <div class="ch-line right"></div>
+      <div id="hitmarker" class="hitmarker"></div>
+    </div>
+
+    <div id="prompt-banner" class="prompt-banner hidden">Press [R] to Reload</div>
+
+    <!-- Bottom Left Vitals + Sword Rage -->
+    <div class="hud-bottom-left">
+      <div class="vital-row">
+        <span class="vital-label">HP</span>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill hp"></div></div>
+        <span id="hp-text" class="vital-val">100</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-label">SHD</span>
+        <div class="bar-track"><div id="shield-fill" class="bar-fill shield"></div></div>
+        <span id="shield-text" class="vital-val">100</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-label">ENG</span>
+        <div class="bar-track"><div id="energy-fill" class="bar-fill energy"></div></div>
+        <span id="energy-text" class="vital-val">100</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-label">RAGE</span>
+        <div class="bar-track"><div id="rage-fill" class="bar-fill rage"></div></div>
+        <span id="rage-text" class="vital-val">50</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center Powers -->
+    <div class="hud-bottom-center">
+      <div class="power-slot" data-power="0">
+        <div class="power-key">Q</div>
+        <div class="power-name">SHOCK SLAM</div>
+        <div class="power-cd" id="cd-0"></div>
+      </div>
+      <div class="power-slot" data-power="1">
+        <div class="power-key">E</div>
+        <div class="power-name">SWORD DASH</div>
+        <div class="power-cd" id="cd-1"></div>
+      </div>
+      <div class="power-slot" data-power="2">
+        <div class="power-key">F</div>
+        <div class="power-name">SKY STRIKE</div>
+        <div class="power-cd" id="cd-2"></div>
+      </div>
+      <div class="power-slot" data-power="3">
+        <div class="power-key">G</div>
+        <div class="power-name">REFLEX</div>
+        <div class="power-cd" id="cd-3"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right Sword + 4 Guns -->
+    <div class="hud-bottom-right">
+      <div class="ammo-readout">
+        <span id="weapon-name" class="weapon-title">TITAN EDGE SWORD</span>
+        <div id="sword-tips" class="sword-tips">
+          LMB Edge Slash • RMB Stab • E Dash • R Rage Edge
+        </div>
+        <div id="ammo-nums-wrap" class="ammo-nums hidden">
+          <span id="ammo-mag">36</span> / <span id="ammo-reserve">240</span>
+        </div>
+        <div id="reload-bar-wrap" class="reload-bar-wrap hidden">
+          <div id="reload-bar-fill" class="reload-bar-fill"></div>
+        </div>
+      </div>
+      <div class="weapon-slots">
+        <div class="w-slot active" data-slot="0"><kbd>1</kbd> SWORD</div>
+        <div class="w-slot" data-slot="1"><kbd>2</kbd> PULSE</div>
+        <div class="w-slot" data-slot="2"><kbd>3</kbd> SHOTGUN</div>
+        <div class="w-slot" data-slot="3"><kbd>4</kbd> RAIL</div>
+        <div class="w-slot" data-slot="4"><kbd>5</kbd> RPG</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
